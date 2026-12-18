@@ -11,8 +11,8 @@
 <meta property="og:image" content="https://nuryai.github.io/jalyuzi/kadry/oblozhka.jpg">
 <meta name="theme-color" content="#19110c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231e1410'/%3E%3Cg fill='%23e9a15f'%3E%3Crect x='6' y='7' width='20' height='3'/%3E%3Crect x='6' y='13' width='20' height='2.4'/%3E%3Crect x='6' y='19' width='20' height='1.7'/%3E%3Crect x='6' y='25' width='20' height='1'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="preload" as="image" href="kadry/fly/000.webp" media="(min-aspect-ratio:9/10)">
-<link rel="preload" as="image" href="kadry/m/fly/000.webp" media="(max-aspect-ratio:9/10)">
+<link rel="preload" as="image" href="kadry/open/000.webp" media="(min-aspect-ratio:9/10)">
+<link rel="preload" as="image" href="kadry/m/open/000.webp" media="(max-aspect-ratio:9/10)">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -21,7 +21,7 @@
 <header class="top" id="top">
   <a class="logo" href="#top" aria-label="Kölege, на главную"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i>Kölege</a>
   <nav aria-label="Разделы">
-    <a href="#primerka">Примерка</a><a href="#raznica">День и вечер</a><a href="#materialy">Материалы</a><a href="#raschet">Цена</a><a href="#ustanovka">Установка</a>
+    <a href="#primerka">Примерка</a><a href="#okno">На вашем фото</a><a href="#materialy">Материалы</a><a href="#raschet">Цена</a><a href="#ustanovka">Установка</a>
   </nav>
   <a class="btn small" href="#raschet">Посчитать окно</a>
 </header>
@@ -32,7 +32,7 @@
   <div class="stick">
     <canvas id="cFly" role="img" aria-label="Деревянные жалюзи в ашхабадской квартире: ламели поворачиваются, и солнце ложится полосами на ковёр"></canvas>
     <canvas id="cDust" aria-hidden="true"></canvas>
-    <div class="hero" data-cap="-1 .07">
+    <div class="hero" data-cap="-1 .02">
       <h1>Вы управляете солнцем</h1>
       <p>Жалюзи на заказ в Ашхабаде. Замер, подбор и установка.</p>
     </div>
@@ -79,6 +79,23 @@
   <div class="cmp-text wrap"><p><b>Без жалюзи</b><span id="cmpTA"></span></p><p><b>С жалюзи</b><span id="cmpTB"></span></p></div>
 </section>
 
+<!-- 3б. На фото клиента -->
+<section class="okno" id="okno">
+  <div class="wrap okno-grid">
+    <div class="ok-box"><div class="ok-st" id="okSt"><canvas id="okCv" role="img" aria-label="Фото комнаты с примеренными жалюзи"></canvas></div></div>
+    <div class="ok-ctl">
+      <h2>А теперь на вашем окне</h2>
+      <p>Сфотографируйте комнату и поставьте четыре кружка на углы окна. Фото остаётся у вас и никуда не отправляется.</p>
+      <label class="btn wide" id="okPick"><span>Загрузить фото</span><input type="file" id="okFile" accept="image/*"></label>
+      <p class="note" id="okMsg" role="status"></p>
+      <fieldset><legend>Вид</legend><div class="chips" id="okKinds"></div></fieldset>
+      <label class="ok-rng">Закрыть <span>Открыть</span><input type="range" id="okT" min="0" max="100" value="45"></label>
+      <div class="ok-btns"><button type="button" class="btn line" id="okBefore" aria-pressed="false">Без жалюзи</button><button type="button" class="btn line" id="okSave">Сохранить картинку</button></div>
+      <button type="button" class="link" id="okCalc">Посчитать цену такого вида</button>
+    </div>
+  </div>
+</section>
+
 <!-- 4. Один день -->
 <section class="day" id="day" aria-label="Один день в комнате">
   <div class="stick">
@@ -104,16 +121,25 @@
   <div class="wrap calc-grid">
     <div class="calc-win"><svg id="win" viewBox="0 0 560 560" role="img" aria-label="Ваше окно в масштабе"></svg></div>
     <form class="calc-form" id="calc" autocomplete="off">
-      <h2>Ваше окно</h2>
+      <h2>Ваши окна</h2>
+      <label class="sel">Комната <select id="room"><option>Зал</option><option>Спальня</option><option>Детская</option><option>Кухня</option><option>Кабинет</option><option>Балкон</option><option>Другая</option></select></label>
       <fieldset><legend>Вид</legend><div class="chips" id="chips"></div></fieldset>
       <label class="rng">Ширина <output id="wO"></output><input type="range" id="w" min="50" max="400" step="5" value="180"></label>
       <label class="rng">Высота <output id="hO"></output><input type="range" id="h" min="50" max="300" step="5" value="160"></label>
       <div class="rng qty"><span id="qtyL">Сколько таких окон</span><div class="step" role="group" aria-labelledby="qtyL"><button type="button" data-q="-1" aria-label="Меньше">−</button><output id="qO">1</output><button type="button" data-q="1" aria-label="Больше">+</button></div></div>
       <div class="sum" aria-live="polite"><span id="area"></span><strong id="total"></strong></div>
-      <button class="btn wide" type="submit">Скопировать заявку</button>
-      <p class="note" id="copied" role="status"></p>
+      <button class="btn wide" type="button" id="add">Добавить в список</button>
+      <p class="note" id="added" role="status"></p>
       <p class="note">Цены примерные: по объявлениям Ашхабада жалюзи стоят 170–300 манат за м². Точную сумму называем после замера.</p>
     </form>
+  </div>
+  <div class="wrap">
+    <div class="flat" id="flat">
+      <h3>Вся квартира</h3>
+      <p id="flatEmpty">Добавьте сюда каждое окно, и увидите общую сумму.</p>
+      <ul id="list"></ul>
+      <div class="flat-end"><p><span id="flatArea"></span><strong id="flatSum"></strong></p><div><button class="btn" type="submit" form="calc" id="copy">Скопировать заявку</button><p class="note" id="copied" role="status"></p></div></div>
+    </div>
   </div>
 </section>
 
@@ -154,5 +180,6 @@
   </div>
 </footer>
 <script src="js/main.js"></script>
+<script src="js/okno.js"></script>
 </body>
 </html>

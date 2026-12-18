@@ -22,12 +22,13 @@ const TIMES = [[0,'Низкое утреннее солнце. Ламели чу
 /* ============================================================== */
 
 const $ = s => document.querySelector(s), clamp = (x,a=0,b=1) => Math.min(b,Math.max(a,x));
+// calm: в системе отключены анимации (часто просто ради скорости). Убираем только самодвижение: пылинки, показ шторки. Плавность прокрутки и открытие остаются
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TALL = innerWidth/innerHeight<.9, DIR = TALL?'kadry/m/':'kadry/', HALF = TALL?2:1; // телефону свои вертикальные кадры, в полёте через один
 
 /* Секвенция кадров на canvas: сначала каждый 8-й кадр, потом остальные; рисуем ближайший загруженный */
 class Seq{
-  constructor(canvas,path,n,{blend=false,fx=.5,fy=.5,step=1}={}){Object.assign(this,{canvas,path,n,blend,fx,fy,step,img:[],t:0,last:'',started:false});this.ctx=canvas.getContext('2d')}
+  constructor(canvas,path,n,{blend=false,fx=.5,fy=.5,step=1,from=0}={}){Object.assign(this,{canvas,path,n,blend,fx,fy,step,from,img:[],t:0,last:'',started:false});this.ctx=canvas.getContext('2d')}
   load(){
     if(this.started) return this.first; this.started=true;
     const order=[]; for(const s of [8,4,2,1]) for(let i=0;i<this.n;i+=s) if(!order.includes(i)) order.push(i);
@@ -35,7 +36,7 @@ class Seq{
     let k=0; const next=()=>{ if(k>=order.length) return; const i=order[k++]; return this.one(i).then(next) };
     this.first=this.one(0); this.first.then(()=>{ for(let j=0;j<5;j++) next() }); return this.first;
   }
-  one(i){return new Promise(r=>{const m=new Image(); m.onload=()=>{this.img[i]=m; this.last=''; this.draw(); r()}; m.onerror=()=>r(); m.src=`${this.path}/${String(Math.min(i*this.step,this.max||1e9)).padStart(3,'0')}.webp`})}
+  one(i){return new Promise(r=>{const m=new Image(); m.onload=()=>{this.img[i]=m; this.last=''; if(this!==opn&&this!==fly||this===(tick.s||opn)) this.draw(); r()}; m.onerror=()=>r(); m.src=`${this.path}/${String(Math.min(this.from+i*this.step,this.max||1e9)).padStart(3,'0')}.webp`})}
   near(i){for(let d=0;d<this.n;d++){if(this.img[i-d])return i-d;if(this.img[i+d])return i+d}return -1}
   put(m,a,fx){const c=this.canvas,s=Math.max(c.width/m.width,c.height/m.height),w=m.width*s,h=m.height*s;this.ctx.globalAlpha=a;this.ctx.drawImage(m,(c.width-w)*fx,(c.height-h)*this.fy,w,h)}
   draw(t=this.t){
@@ -48,11 +49,13 @@ class Seq{
 }
 
 /* ---- 1 и 3. Прокрутка ---- */
-const fly=new Seq($('#cFly'),DIR+'fly',TALL?51:100,{step:HALF}), day=new Seq($('#cDay'),DIR+'day',20,{blend:true,fx:t=>TALL?.82-.62*t:.5}); fly.max=99;
-fly.load();
+/* начало: открытие (112 кадров) идёт само по времени от первого движения вниз, дальше прокрутка ведёт камеру по комнате */
+const OPEN_S=4.6, F0=37, opn=new Seq($('#cFly'),DIR+'open',TALL?57:112,{step:HALF,blend:true}), fly=new Seq($('#cFly'),DIR+'fly',TALL?32:63,{step:HALF,from:F0});
+opn.max=111; fly.max=99; const day=new Seq($('#cDay'),DIR+'day',20,{blend:true,fx:t=>TALL?.82-.62*t:.5});
+opn.load().then(()=>fly.load());
 const caps=[...document.querySelectorAll('[data-cap]')].map(e=>[e,...e.dataset.cap.split(' ').map(Number)]);
 const cord=$('#cord'),top_=$('#top'),prog=el=>{const r=el.getBoundingClientRect();return clamp(-r.top/(r.height-innerHeight))};
-const S={fly:0,day:0},slats=$('#slats'); let lastY=0;
+const S={fly:0,day:0,o:0},slats=$('#slats'); let lastY=0;
 for(let i=0;i<16;i++) slats.append(document.createElement('i'));
 /* пылинки в солнечном луче: чем шире открыты ламели, тем их больше видно */
 const cD=$('#cDust'),xD=cD.getContext('2d'),motes=Array.from({length:TALL?34:70},()=>({x:Math.random(),y:Math.random(),r:.4+Math.random()**3*2.6,v:.2+Math.random(),p:Math.random()*6.3}));
@@ -61,24 +64,28 @@ function dust(t){
   for(const m of motes){const x=((m.x+n*.006*m.v+Math.sin(n*.3+m.p)*.012)%1)*W,y=((m.y+n*.004*m.v-t*.35*m.v+9)%1)*H;xD.globalAlpha=a*(.35+.65*Math.sin(n*.7*m.v+m.p)**2);xD.fillStyle='#ffd9a0';xD.beginPath();xD.arc(x,y,m.r,0,6.3);xD.fill()}
 }
 function tick(){
-  const k=calm?1:.16,a=prog($('#fly')),b=prog($('#day'));
-  S.fly+=(a-S.fly)*k; S.day+=(b-S.day)*k;
-  const fr=$('#fly').getBoundingClientRect(); if(fr.bottom>0) fly.draw(S.fly);
-  for(const [e,x,y] of caps) e.classList.toggle('on',S.fly>=x&&S.fly<=y);
-  cord.classList.toggle('gone',S.fly>.05); if(fr.bottom>0) dust(S.fly);
+  const k=.16,a=prog($('#fly')),b=prog($('#day'));
+  const now=performance.now(),dt=Math.min(.05,(now-(tick.p||now))/1000); tick.p=now;
+  // o: время открытия 0..1; у самого верха жалюзи снова закрываются
+  S.o=clamp(S.o+(scrollY>6?dt/OPEN_S*(.35+.65*Math.min(1,opn.img.filter(Boolean).length/opn.n*1.6)):-dt/2.2));
+  S.fly+=(a-S.fly)*(1-Math.exp(-dt*7)); S.day+=(b-S.day)*k;
+  const fr=$('#fly').getBoundingClientRect(); const e=S.o*S.o*(3-2*S.o),f=e*F0+clamp((S.fly-.06)/.94)*(99-F0),T=f/99;   // T: место в ролике 0..1, по нему идут подписи
+  if(fr.bottom>0){const s=f<F0?opn:fly,z=f<F0?f/F0:(f-F0)/(99-F0); if(tick.s!==s){s.last='';tick.s=s} s.draw(z)}
+  for(const [e,x,y] of caps) e.classList.toggle('on',T>=x&&T<=y);
+  cord.classList.toggle('gone',T>.02); if(fr.bottom>0) dust(T);
   const dr=$('#day').getBoundingClientRect();
   if(dr.top<innerHeight*2.5) day.load();
   if(dr.top<innerHeight&&dr.bottom>0){day.draw(S.day);const m=430+Math.round(S.day*760/10)*10;$('#clock').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');const t=TIMES.filter(q=>S.day>=q[0]).pop()[1];if($('#clockText').textContent!==t)$('#clockText').textContent=t}
   const er=$('#end').getBoundingClientRect(),q=clamp((innerHeight-er.top)/Math.min(er.height,innerHeight));
-  if(er.top<innerHeight){slats.style.setProperty('--a',(calm?0:82*(1-clamp(q*1.15))).toFixed(1)+'deg');$('#end').style.setProperty('--o',calm?1:clamp((q-.55)*4))}
+  if(er.top<innerHeight){slats.style.setProperty('--a',(82*(1-clamp(q*1.15))).toFixed(1)+'deg');$('#end').style.setProperty('--o',calm?1:clamp((q-.55)*4))}
   requestAnimationFrame(tick);
 }
 addEventListener('scroll',()=>{const y=scrollY,inFly=$('#fly').getBoundingClientRect().bottom>80;top_.classList.toggle('solid',!inFly);top_.classList.toggle('hide',y>lastY&&y>200);lastY=y},{passive:true});
-addEventListener('resize',()=>{[fly,day,...Object.values(fits)].forEach(s=>s.last='');fitDraw()});
+addEventListener('resize',()=>{[opn,fly,day,...Object.values(fits)].forEach(s=>s.last='');fitDraw()});
 
 /* шнур: потянул, жалюзи открылись */
 let y0=null,pull=0;
-const openUp=()=>scrollTo({top:$('#fly').offsetTop+($('#fly').offsetHeight-innerHeight)*.40,behavior:calm?'auto':'smooth'});
+const openUp=()=>scrollTo({top:$('#fly').offsetTop+($('#fly').offsetHeight-innerHeight)*.05,behavior:'smooth'});
 cord.addEventListener('pointerdown',e=>{y0=e.clientY;pull=0;cord.classList.add('drag');cord.setPointerCapture(e.pointerId)});
 cord.addEventListener('pointermove',e=>{if(y0===null)return;pull=clamp(e.clientY-y0,0,170);cord.style.setProperty('--pull',pull+'px')});
 const drop=go=>{if(y0===null)return;y0=null;cord.classList.remove('drag');cord.style.setProperty('--pull','0px');if(go)openUp()};
@@ -99,7 +106,7 @@ async function setKind(k,play){
   for(const o in fits) if(o!==k) fits[o].draw=()=>{}; const s=fitSeq(k); delete s.draw; s.last='';
   const wait=setTimeout(()=>$('#fitLoad').hidden=false,250); await s.load(); clearTimeout(wait);$('#fitLoad').hidden=true; if(kind!==k)return;
   cancelAnimationFrame(anim);
-  if(!play||calm){fitDraw();return}
+  if(!play){fitDraw();return}
   const t0=performance.now();(function go(n){const u=clamp((n-t0)/1700);fitT=.05+.8*(u*u*(3-2*u));fitDraw();if(u<1&&kind===k)anim=requestAnimationFrame(go)})(t0);
 }
 $('#open').addEventListener('input',e=>{cancelAnimationFrame(anim);fitT=e.target.value/100;fitDraw()});
@@ -154,13 +161,27 @@ function drawWin(w,h,k){
   P.push(`<path d="M${x} ${y+H+40}H${x+W}M${x} ${y+H+33}v14M${x+W} ${y+H+33}v14M${x-40} ${y}V${y+H}M${x-47} ${y}h14M${x-47} ${y+H}h14" ${l} fill="none"/><text x="${x+W/2}" y="${y+H+66}" text-anchor="middle">${w} см</text><text transform="translate(${x-52} ${y+H/2}) rotate(-90)" text-anchor="middle">${h} см</text>`);
   $('#win').innerHTML='<style>text{font:500 19px Geologica,sans-serif;fill:#19110c}</style>'+P.join('');
 }
-$('#calc').addEventListener('input',e=>{$('#copied').textContent='';calc();if(e.target.name==='kind'&&e.target.value!==kind)setKind(e.target.value,false)});
-$('#calc').addEventListener('click',e=>{const q=e.target.dataset.q;if(q){qty=clamp(qty+ +q,1,40);$('#copied').textContent='';calc()}});
+$('#calc').addEventListener('input',e=>{$('#added').textContent='';calc();if(e.target.name==='kind'&&e.target.value!==kind)setKind(e.target.value,false)});
+$('#calc').addEventListener('click',e=>{const q=e.target.dataset.q;if(q){qty=clamp(qty+ +q,1,40);$('#added').textContent='';calc()}});
+/* список на всю квартиру, хранится в браузере посетителя */
+let list=[]; try{list=(JSON.parse(localStorage.getItem('okna'))||[]).filter(i=>KINDS[i.k]&&i.w>0&&i.h>0&&i.n>0)}catch{}
+const itemSum=i=>Math.round(i.w*i.h/1e4*i.n*KINDS[i.k].price/5)*5, m2=a=>a.toFixed(2).replace('.',',')+' м²';
+const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e};
+function flat(){
+  try{localStorage.setItem('okna',JSON.stringify(list))}catch{}
+  $('#flat').classList.toggle('has',!!list.length);
+  $('#list').replaceChildren(...list.map((i,n)=>{const li=el('li'),x=el('button','Убрать','link');x.type='button';x.dataset.x=n;x.setAttribute('aria-label',`Убрать: ${i.r}, ${i.w} на ${i.h}`);li.append(el('b',i.r),el('span',KINDS[i.k].name),el('span',`${i.w} × ${i.h} см`+(i.n>1?`, ${i.n} шт.`:'')),el('strong',nf(itemSum(i))),x);return li}));
+  const cnt=list.reduce((s,i)=>s+i.n,0);$('#flatArea').textContent=`Окон: ${cnt}, ${m2(list.reduce((s,i)=>s+i.w*i.h/1e4*i.n,0))}`;$('#flatSum').textContent='≈ '+nf(list.reduce((s,i)=>s+itemSum(i),0))+' манат';
+}
+$('#add').addEventListener('click',()=>{const c=calc(),i={r:$('#room').value,k:c.k,w:c.w,h:c.h,n:qty},same=list.find(o=>o.r===i.r&&o.k===i.k&&o.w===i.w&&o.h===i.h);if(same)same.n=Math.min(99,same.n+i.n);else list.push(i);qty=1;calc();flat();$('#copied').textContent='';$('#added').textContent=`${i.r}: добавлено. Выберите следующую комнату или смотрите итог ниже.`});
+$('#list').addEventListener('click',e=>{const n=e.target.dataset.x;if(n===undefined)return;list.splice(+n,1);flat();$('#copied').textContent='';$('#added').textContent='';($('#list button')||$('#add')).focus()});
 $('#calc').addEventListener('submit',async e=>{
-  e.preventDefault();const c=calc(),t=`Здравствуйте! Хочу жалюзи: ${KINDS[c.k].name.toLowerCase()}, окно ${c.w}×${c.h} см, ${qty} шт. На сайте вышло примерно ${nf(c.sum)} манат. Когда можно сделать замер?`;
+  e.preventDefault();if(!list.length)return;
+  const t='Здравствуйте! Хочу жалюзи:\n'+list.map((i,n)=>`${n+1}. ${i.r}: ${KINDS[i.k].name.toLowerCase()}, ${i.w}×${i.h} см, ${i.n} шт.`).join('\n')+`\nНа сайте вышло примерно ${nf(list.reduce((s,i)=>s+itemSum(i),0))} манат. Когда можно сделать замер?`;
   let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}
   $('#copied').textContent=ok?'Готово. Вставьте текст в сообщение нам.':t;
 });
+flat();
 
 setKind('derevo',false);
 new IntersectionObserver((en,o)=>{if(en[0].isIntersecting){o.disconnect();setKind(kind,true)}},{threshold:.45}).observe($('#primerka'));
