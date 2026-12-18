@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kölege · жалюзи в Ашхабаде</title>
+<meta name="description" content="Жалюзи на заказ: замер, подбор, установка. Посмотрите, как свет ляжет в вашей комнате, и сразу посчитайте цену в манатах.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Вы управляете солнцем · жалюзи в Ашхабаде">
+<meta property="og:description" content="Концепт сайта: примерьте жалюзи в комнате и посчитайте своё окно.">
+<meta property="og:image" content="https://nuryai.github.io/jalyuzi/kadry/oblozhka.jpg">
+<meta name="theme-color" content="#19110c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231e1410'/%3E%3Cg fill='%23e9a15f'%3E%3Crect x='6' y='7' width='20' height='3'/%3E%3Crect x='6' y='13' width='20' height='2.4'/%3E%3Crect x='6' y='19' width='20' height='1.7'/%3E%3Crect x='6' y='25' width='20' height='1'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" as="image" href="kadry/fly/000.webp" media="(min-aspect-ratio:9/10)">
+<link rel="preload" as="image" href="kadry/m/fly/000.webp" media="(max-aspect-ratio:9/10)">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#primerka">К примерке жалюзи</a>
+
+<header class="top" id="top">
+  <a class="logo" href="#top" aria-label="Kölege, на главную"><i aria-hidden="true"><b></b><b></b><b></b><b></b></i>Kölege</a>
+  <nav aria-label="Разделы">
+    <a href="#primerka">Примерка</a><a href="#raznica">День и вечер</a><a href="#materialy">Материалы</a><a href="#raschet">Цена</a><a href="#ustanovka">Установка</a>
+  </nav>
+  <a class="btn small" href="#raschet">Посчитать окно</a>
+</header>
+
+<main>
+<!-- 1. Полёт камеры -->
+<section class="fly" id="fly" aria-label="Жалюзи открываются, камера отлетает в комнату">
+  <div class="stick">
+    <canvas id="cFly" role="img" aria-label="Деревянные жалюзи в ашхабадской квартире: ламели поворачиваются, и солнце ложится полосами на ковёр"></canvas>
+    <canvas id="cDust" aria-hidden="true"></canvas>
+    <div class="hero" data-cap="-1 .07">
+      <h1>Вы управляете солнцем</h1>
+      <p>Жалюзи на заказ в Ашхабаде. Замер, подбор и установка.</p>
+    </div>
+    <div class="cap" data-cap=".36 .50"><p>Повернули ламели, и город снова ваш.</p></div>
+    <div class="cap" data-cap=".60 .76"><p>Солнце заходит полосами. Их ширину выбираете вы.</p></div>
+    <div class="cap" data-cap=".90 1.2"><p>Мрамор, дерево и ковёр можно купить. Такой свет дают только жалюзи.</p><a class="btn" href="#primerka">Примерить другие</a></div>
+    <button class="cord" id="cord" type="button" aria-label="Потянуть шнур и открыть жалюзи"><span class="rope"></span><span class="tassel"></span><em>Потяните</em></button>
+  </div>
+</section>
+
+<!-- 2. Примерка -->
+<section class="fit" id="primerka">
+  <div class="fit-view">
+    <canvas id="cFit" role="img" aria-label="Комната с выбранными жалюзи"></canvas>
+    <div class="fit-load" id="fitLoad" hidden>Вешаем жалюзи…</div>
+  </div>
+  <div class="fit-panel">
+    <div class="fit-tabs" role="radiogroup" aria-label="Вид жалюзи" id="tabs"></div>
+    <div class="fit-info">
+      <h2 id="kName"></h2>
+      <p id="kText"></p>
+    </div>
+    <div class="fit-ctl">
+      <label for="open">Закрыть <output id="openOut"></output> Открыть</label>
+      <input type="range" id="open" min="0" max="100" value="85">
+      <p class="price"><b id="kPrice"></b> манат за м²</p>
+      <a class="btn" href="#raschet">Посчитать моё окно</a>
+    </div>
+  </div>
+</section>
+
+<!-- 3. С жалюзи и без -->
+<section class="cmp" id="raznica">
+  <div class="cmp-head wrap">
+    <h2>Одна и та же комната</h2>
+    <div class="cmp-tabs" role="radiogroup" aria-label="Время суток" id="cmpTabs"><button type="button" role="radio" aria-checked="true" data-c="polden">Днём</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-c="vecher">Вечером</button></div>
+  </div>
+  <div class="cmp-view" id="cmpView">
+    <img id="cmpA" alt="Комната без жалюзи" width="1920" height="1080" decoding="async">
+    <img id="cmpB" alt="Та же комната с жалюзи" width="1920" height="1080" decoding="async">
+    <div class="cmp-cord" aria-hidden="true"><span class="rope"></span><span class="tassel"></span></div>
+    <input type="range" id="cmpR" min="0" max="100" value="52" aria-label="Сдвинуть границу: слева без жалюзи, справа с жалюзи">
+  </div>
+  <div class="cmp-text wrap"><p><b>Без жалюзи</b><span id="cmpTA"></span></p><p><b>С жалюзи</b><span id="cmpTB"></span></p></div>
+</section>
+
+<!-- 4. Один день -->
+<section class="day" id="day" aria-label="Один день в комнате">
+  <div class="stick">
+    <canvas id="cDay" role="img" aria-label="Солнце проходит по комнате с утра до вечера"></canvas>
+    <div class="clock"><span id="clock">07:10</span><p id="clockText"></p></div>
+  </div>
+</section>
+
+<!-- 5. Материалы: пять панелей, раскрываются как ламели -->
+<section class="mats" id="materialy">
+  <h2 class="wrap">Потрогайте взглядом</h2>
+  <div class="mat-row" id="mats"></div>
+</section>
+
+<!-- 6. Куда что повесить -->
+<section class="rooms wrap">
+  <h2>Какая комната, такой и свет</h2>
+  <div class="room-list" id="rooms"></div>
+</section>
+
+<!-- 7. Расчёт -->
+<section class="calc" id="raschet">
+  <div class="wrap calc-grid">
+    <div class="calc-win"><svg id="win" viewBox="0 0 560 560" role="img" aria-label="Ваше окно в масштабе"></svg></div>
+    <form class="calc-form" id="calc" autocomplete="off">
+      <h2>Ваше окно</h2>
+      <fieldset><legend>Вид</legend><div class="chips" id="chips"></div></fieldset>
+      <label class="rng">Ширина <output id="wO"></output><input type="range" id="w" min="50" max="400" step="5" value="180"></label>
+      <label class="rng">Высота <output id="hO"></output><input type="range" id="h" min="50" max="300" step="5" value="160"></label>
+      <div class="rng qty"><span id="qtyL">Сколько таких окон</span><div class="step" role="group" aria-labelledby="qtyL"><button type="button" data-q="-1" aria-label="Меньше">−</button><output id="qO">1</output><button type="button" data-q="1" aria-label="Больше">+</button></div></div>
+      <div class="sum" aria-live="polite"><span id="area"></span><strong id="total"></strong></div>
+      <button class="btn wide" type="submit">Скопировать заявку</button>
+      <p class="note" id="copied" role="status"></p>
+      <p class="note">Цены примерные: по объявлениям Ашхабада жалюзи стоят 170–300 манат за м². Точную сумму называем после замера.</p>
+    </form>
+  </div>
+</section>
+
+<!-- 8. Установка -->
+<section class="work wrap" id="ustanovka">
+  <h2>От звонка до первого утра с новым светом</h2>
+  <ol class="steps">
+    <li><figure><img src="kadry/step/1.webp" alt="Рулонные жалюзи на большом окне" loading="lazy" width="800" height="1000"><figcaption>Место для вашего видео: замер</figcaption></figure><h3>Замер</h3><p>Приезжаем с образцами и меряем каждое окно. Окна почти никогда не бывают одинаковыми.</p></li>
+    <li><figure><img src="kadry/step/2.webp" alt="Текстура деревянных ламелей" loading="lazy" width="800" height="1000"><figcaption>Место для вашего видео: образцы</figcaption></figure><h3>Подбор</h3><p>Прикладываем материал к вашей стене и мебели и смотрим его при вашем свете, а не в каталоге.</p></li>
+    <li><figure><img src="kadry/step/3.webp" alt="Жалюзи день-ночь вблизи" loading="lazy" width="800" height="1000"><figcaption>Место для вашего видео: цех</figcaption></figure><h3>Изготовление</h3><p>Собираем точно по размеру вашего проёма. Срок называем сразу после замера.</p></li>
+    <li><figure><img src="kadry/step/4.webp" alt="Полосы света на диване и стене" loading="lazy" width="800" height="1000"><figcaption>Место для вашего видео: монтаж</figcaption></figure><h3>Установка</h3><p>Вешаем, проверяем каждый механизм, показываем, как ухаживать, и убираем за собой.</p></li>
+  </ol>
+</section>
+
+<section class="faq wrap">
+  <h2>Что обычно спрашивают</h2>
+  <div>
+    <details open><summary>Как самому измерить окно?</summary><p>Измерьте ширину и высоту проёма в трёх местах и возьмите меньшее число. Для расчёта этого хватит, а перед изготовлением мы всё равно перемеряем сами.</p></details>
+    <details><summary>Что выбрать, чтобы в спальне было темно?</summary><p>Рулонные из плотной ткани блэкаут в кассете с боковыми направляющими. Ламели и «день-ночь» пропускают тонкие полоски света даже в закрытом положении.</p></details>
+    <details><summary>Можно ли дерево на кухню?</summary><p>Лучше алюминий: он не боится пара и протирается влажной тряпкой. Дерево хорошо в гостиной, кабинете и спальне.</p></details>
+    <details><summary>Как чистить?</summary><p>Ламели закройте и протрите сухой мягкой тканью, алюминий можно влажной. Рулонные и «день-ночь» пылесосьте мягкой насадкой. Стирать их не нужно.</p></details>
+  </div>
+</section>
+</main>
+
+<footer class="end" id="end">
+  <div class="slats" id="slats" aria-hidden="true"></div>
+  <div class="end-in wrap">
+    <p class="big">Kölege</p>
+    <p class="mean">По-туркменски «тень». Та самая, в которой хорошо летом.</p>
+    <a class="btn" href="#raschet">Посчитать моё окно</a>
+    <dl>
+      <div><dt>Телефон</dt><dd>добавим ваш номер</dd></div>
+      <div><dt>Instagram и TikTok</dt><dd>добавим ваши страницы</dd></div>
+      <div><dt>Адрес</dt><dd>Ашхабад, добавим салон</dd></div>
+    </dl>
+    <p class="fine">Концепт сайта, название рабочее. Изображения: 3D-визуализация. Вид из окна: <a href="https://commons.wikimedia.org/wiki/File:Ashgabat_suburbs_(26044790251).jpg">«Ashgabat suburbs»</a>, автор Juris Paiders, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>, кадр изменён (цвет, время суток). Ковёр: Yomut Main Carpet, The Met, CC0. Мебель и мрамор: Poly Haven и ambientCG, CC0. Сделал Нуры AI.</p>
+  </div>
+</footer>
+<script src="js/main.js"></script>
+</body>
+</html>
