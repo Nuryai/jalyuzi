@@ -34,17 +34,19 @@ class Seq{
     const order=[]; for(const s of [8,4,2,1]) for(let i=0;i<this.n;i+=s) if(!order.includes(i)) order.push(i);
     if(!order.includes(this.n-1)) order.unshift(this.n-1);
     let k=0; const next=()=>{ if(k>=order.length) return; const i=order[k++]; return this.one(i).then(next) };
-    this.first=this.one(0); this.first.then(()=>{ for(let j=0;j<5;j++) next() }); return this.first;
+    this.first=this.one(0); this.first.then(()=>{ for(let j=0;j<8;j++) next() }); return this.first;
   }
   one(i){return new Promise(r=>{const m=new Image(); m.onload=()=>{this.img[i]=m; this.last=''; if(this!==opn&&this!==fly||this===(tick.s||opn)) this.draw(); r()}; m.onerror=()=>r(); m.src=`${this.path}/${String(Math.min(this.from+i*this.step,this.max||1e9)).padStart(3,'0')}.webp`})}
+  get got(){return this.img.filter(Boolean).length/this.n}
   near(i){for(let d=0;d<this.n;d++){if(this.img[i-d])return i-d;if(this.img[i+d])return i+d}return -1}
   put(m,a,fx){const c=this.canvas,s=Math.max(c.width/m.width,c.height/m.height),w=m.width*s,h=m.height*s;this.ctx.globalAlpha=a;this.ctx.drawImage(m,(c.width-w)*fx,(c.height-h)*this.fy,w,h)}
   draw(t=this.t){
     this.t=t; const c=this.canvas,r=c.getBoundingClientRect(); if(!r.width) return; const d=Math.min(devicePixelRatio||1,2),W=Math.round(r.width*d),H=Math.round(r.height*d);
     if(c.width!==W||c.height!==H){c.width=W;c.height=H;this.last='';this.ctx.imageSmoothingQuality='high'}
-    const x=clamp(t)*(this.n-1),i=this.near(this.blend?Math.floor(x):Math.round(x)); if(i<0) return;
-    const f=this.blend&&this.img[i+1]&&i===Math.floor(x)?x-i:0,key=i+'|'+f.toFixed(2); if(key===this.last) return; this.last=key;
-    const fx=typeof this.fx==='function'?this.fx(t):this.fx; this.put(this.img[i],1,fx); if(f>.02) this.put(this.img[i+1],f,fx);
+    const x=clamp(t)*(this.n-1); let i=this.near(Math.round(x)),j=-1; if(i<0) return;
+    if(this.blend){let a=Math.floor(x);while(a>=0&&!this.img[a])a--; if(a>=0){i=a;j=a+1;while(j<this.n&&!this.img[j])j++}}   // плавный переход между соседними загруженными, даже если часть ещё в пути
+    const f=j>0&&j<this.n?(x-i)/(j-i):0,key=i+'|'+j+'|'+f.toFixed(2); if(key===this.last) return; this.last=key;
+    const fx=typeof this.fx==='function'?this.fx(t):this.fx; this.put(this.img[i],1,fx); if(f>.02) this.put(this.img[j],f,fx);
   }
 }
 
@@ -52,7 +54,7 @@ class Seq{
 /* начало: открытие (112 кадров) идёт само по времени от первого движения вниз, дальше прокрутка ведёт камеру по комнате */
 const OPEN_S=4.6, F0=37, opn=new Seq($('#cFly'),DIR+'open',TALL?57:112,{step:HALF,blend:true}), fly=new Seq($('#cFly'),DIR+'fly',TALL?32:63,{step:HALF,from:F0});
 opn.max=111; fly.max=99; const day=new Seq($('#cDay'),DIR+'day',20,{blend:true,fx:t=>TALL?.82-.62*t:.5});
-opn.load().then(()=>fly.load());
+opn.load();
 const caps=[...document.querySelectorAll('[data-cap]')].map(e=>[e,...e.dataset.cap.split(' ').map(Number)]);
 const cord=$('#cord'),top_=$('#top'),prog=el=>{const r=el.getBoundingClientRect();return clamp(-r.top/(r.height-innerHeight))};
 const S={fly:0,day:0,o:0},slats=$('#slats'); let lastY=0;
@@ -67,8 +69,9 @@ function tick(){
   const k=.16,a=prog($('#fly')),b=prog($('#day'));
   const now=performance.now(),dt=Math.min(.05,(now-(tick.p||now))/1000); tick.p=now;
   // o: время открытия 0..1; у самого верха жалюзи снова закрываются
-  S.o=clamp(S.o+(scrollY>6?dt/OPEN_S*(.35+.65*Math.min(1,opn.img.filter(Boolean).length/opn.n*1.6)):-dt/2.2));
+  S.o=clamp(S.o+(scrollY>6?dt/OPEN_S*(.35+.65*Math.min(1,opn.got*1.6)):-dt/2.2));
   S.fly+=(a-S.fly)*(1-Math.exp(-dt*7)); S.day+=(b-S.day)*k;
+  if(!fly.started&&(opn.got>.5||S.fly>.08)) fly.load();   // сначала открытие, потом комната
   const fr=$('#fly').getBoundingClientRect(); const e=S.o*S.o*(3-2*S.o),f=e*F0+clamp((S.fly-.06)/.94)*(99-F0),T=f/99;   // T: место в ролике 0..1, по нему идут подписи
   if(fr.bottom>0){const s=f<F0?opn:fly,z=f<F0?f/F0:(f-F0)/(99-F0); if(tick.s!==s){s.last='';tick.s=s} s.draw(z)}
   for(const [e,x,y] of caps) e.classList.toggle('on',T>=x&&T<=y);
